@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWAKENING - 觉醒系统</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    
+    <style>
+        body { background-color: #030712; color: #00e5ff; font-family: 'Arial', sans-serif; display: flex; justify-content: center; padding: 20px; }
+        .terminal { width: 100%; max-width: 500px; border: 1px solid #0055ff; padding: 20px; background: #0a1128; box-shadow: 0 0 20px rgba(0, 85, 255, 0.3); }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .hp-bar-bg { width: 100%; height: 10px; background: #1a1a1a; margin: 10px 0; }
+        .hp-bar-fill { height: 100%; background: #ff2a55; width: 100%; transition: width 0.3s; }
+        .task-item { background: #112240; padding: 10px; margin: 5px 0; border-left: 3px solid #00ffa6; display: flex; justify-content: space-between; }
+        button { background: #112240; color: #00e5ff; border: 1px solid #0055ff; padding: 5px 15px; cursor: pointer; }
+        button:hover { background: #0055ff; color: white; }
+        input { background: #030712; border: 1px solid #0055ff; color: #00ffa6; padding: 5px; }
+    </style>
+</head>
+<body>
+    <div class="terminal">
+        <h1 style="text-align: center; color: white;">AWAKENING</h1>
+        <div id="status-panel">
+            <div class="stat-row">
+                <span id="player-name">Shaun</span>
+                <span id="player-level" style="font-size: 24px; font-weight: bold;">LV. 1</span>
+            </div>
+            <div id="player-class" style="color: #00ffa6;">【新兵】 无职阶</div>
+            <div class="hp-bar-bg"><div id="hp-fill" class="hp-bar-fill"></div></div>
+            <div id="hp-text" style="font-size: 12px; text-align: right;">HP: 100/100</div>
+            <div class="stat-row" style="margin-top: 15px;">
+                <span>力量: <b id="str-val">10</b></span>
+                <span>智力: <b id="int-val">10</b></span>
+                <span>精神: <b id="spr-val">10</b></span>
+            </div>
+        </div>
+
+        <hr style="border: 0.5px solid #0055ff; margin: 20px 0;">
+
+        <div>
+            <input type="text" id="task-input" placeholder="输入觉醒任务...">
+            <select id="task-type">
+                <option value="Thinking">智力</option>
+                <option value="Physical">力量</option>
+                <option value="Mind">精神</option>
+            </select>
+            <button py-click="add_task_py">录入</button>
+        </div>
+
+        <h3>当前任务日志</h3>
+        <div id="task-list"></div>
+    </div>
+
+    <script type="py">
+        from pyscript import document
+        import json
+
+        # 初始数据
+        user_data = {
+            "name": "Shaun", "level": 1, "hp": 100, "max_hp": 100,
+            "str": 10, "int": 10, "spr": 10, "tasks": [],
+            "class": "NONE", "title": "Novice"
+        }
+
+        def update_ui():
+            document.querySelector("#player-level").innerText = f"LV. {user_data['level']}"
+            document.querySelector("#player-class").innerText = f"【{user_data['title']}】 {user_data['class']}"
+            document.querySelector("#hp-text").innerText = f"HP: {user_data['hp']}/{user_data['max_hp']}"
+            document.querySelector("#hp-fill").style.width = f"{(user_data['hp']/user_data['max_hp'])*100}%"
+            document.querySelector("#str-val").innerText = user_data['str']
+            document.querySelector("#int-val").innerText = user_data['int']
+            document.querySelector("#spr-val").innerText = user_data['spr']
+            
+            # 刷新任务列表
+            list_container = document.querySelector("#task-list")
+            list_container.innerHTML = ""
+            for idx, task in enumerate(user_data['tasks']):
+                item = document.createElement("div")
+                item.className = "task-item"
+                item.innerHTML = f"<span>{task['name']} ({task['type']})</span>"
+                
+                # 创建完成按钮
+                btn = document.createElement("button")
+                btn.innerText = "验证"
+                # PyScript 绑定事件比较特殊，这里用简单的索引逻辑
+                btn.onclick = lambda e, i=idx: complete_task(i)
+                
+                item.appendChild(btn)
+                list_container.appendChild(item)
+
+        def add_task_py(event):
+            task_name = document.querySelector("#task-input").value
+            task_type = document.querySelector("#task-type").value
+            if task_name:
+                user_data['tasks'].append({"name": task_name, "type": task_type})
+                document.querySelector("#task-input").value = ""
+                update_ui()
+
+        def complete_task(idx):
+            task = user_data['tasks'].pop(idx)
+            if task['type'] == "Physical": user_data['str'] += 1
+            elif task['type'] == "Thinking": user_data['int'] += 1
+            else: user_data['spr'] += 1
+            update_ui()
+
+        # 初始化显示
+        update_ui()
+    </script>
+</body>
+</html>
